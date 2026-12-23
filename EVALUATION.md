@@ -1,18 +1,25 @@
 # Evaluation protocol
 
 ## Objective
-Compare the nominal linear baseline against the same controller with a bounded nonlinear residual under matched scalar-plant conditions.
+Compare nominal-only control with nominal control plus a learned bounded residual under matched scalar-plant conditions.
 
 ## Policies
 1. Nominal-only: residual disabled.
-2. Residual-enabled: nominal controller plus fixed residual.
-3. Residual-only diagnostic: disable the nominal term in a future controlled extension; do not treat this as a recommended controller.
+2. Fixed residual: existing deterministic nonlinear correction (diagnostic ablation).
+3. Learned residual: tabular Q-learning policy selecting from a finite bounded residual action set.
+
+## Training and evaluation separation
+- Training uses seeded episode-level disturbances bounded by the configured envelope.
+- The evaluation script uses a fixed disturbance sweep and a separately initialized policy.
+- The same initial state, horizon and disturbance are used for nominal-only and learned-residual comparisons.
+- The current sweep is a small diagnostic set, not a statistically powered benchmark.
 
 ## Metrics
-Cumulative stage cost, final absolute state, peak absolute state, action saturation frequency, and divergence/non-finite rate.
+Mean stage cost, terminal absolute state, relative cost change, residual action magnitude, and constraint-bound compliance. Future evaluations should add peak state, settling time, action saturation, divergence/non-finite rates, and uncertainty intervals across independent training seeds.
 
-## Ablations
-Sweep baseline gain, residual coefficient, residual bound, action bound, damping, initial-state magnitude, and disturbance level. Use identical initial conditions and disturbances across policy variants.
+## Reproduction
+    python evaluate_tabular_residual_rl.py
+    python -m unittest discover -s tests -v
 
-## Current evidence
-The code implements a fixed nonlinear residual, not a trained RL policy. The demo and tests are deterministic. No robotic experiment, benchmark superiority, or formal safety/stability result is claimed.
+## Current evidence boundary
+CI tests establish deterministic behavior and configured invariants on the tested commit. They do not establish that the learned policy outperforms the baseline, generalizes beyond the chosen synthetic disturbance sweep, transfers to physical systems, or provides a formal safety/stability guarantee. No robotics or real-world deployment is claimed.
