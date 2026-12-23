@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "Residual RL with Linear Priors"
+title: "Bounded Residual Control with a Linear Baseline — Software Prototype"
 type: software
 authors:
   - family-names: "Ali"
