@@ -1,4 +1,4 @@
-# Residual RL with Linear Priors
+# Bounded Residual Control with a Linear Baseline
 
 A deterministic scalar residual-control prototype exploring how a bounded nonlinear correction changes a transparent linear baseline.
 
@@ -18,7 +18,7 @@ Can a residual term complement a nominal linear controller while keeping the cor
     python -m unittest discover -s tests -v
 
 ## Important terminology boundary
-Despite the research direction's connection to residual reinforcement learning, the current implementation does **not** train an RL policy. The residual is a fixed nonlinear function. This repository is a control scaffold for future experiments, not a trained agent, robotic deployment, or safety guarantee.
+Despite the research direction's connection to residual reinforcement learning, the current implementation does **not** train an RL policy. The residual is a fixed nonlinear function. This repository is a deterministic scalar control scaffold for future experiments, not a trained RL agent, robotic deployment, or safety guarantee.
 
 ## Evaluation
 See [EVALUATION.md](EVALUATION.md) for proposed matched-baseline comparisons, metrics, and stress tests.
