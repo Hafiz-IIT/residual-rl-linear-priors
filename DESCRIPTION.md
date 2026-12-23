@@ -1,1 +1,1 @@
-Research prototype studying residual control corrections layered on transparent linear control priors.
+Deterministic scalar prototype for bounded nonlinear residual control around an inspectable linear baseline.
