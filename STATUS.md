@@ -1,1 +1,1 @@
-Implemented deterministic scalar residual-control prototype; tests and CI are green. Learned RL and broader empirical comparison remain future work.
+Implemented: deterministic scalar baseline/residual scaffold plus a reproducible tabular Q-learning residual-policy pilot and held-out synthetic disturbance evaluator. CI tests pass on the PR head. Not yet deep RL, robotics, formal safety, external validation, or evidence of policy superiority.
