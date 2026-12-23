@@ -18,6 +18,9 @@ jobs:
       - name: Run documented demo
         id: demo
         run: python demo.py
+      - name: Run learned-policy evaluation
+        id: evaluation
+        run: python evaluate_tabular_residual_rl.py
       - name: Fail workflow when verification fails
-        if: steps.tests.outcome != 'success' || steps.demo.outcome != 'success'
+        if: steps.tests.outcome != 'success' || steps.demo.outcome != 'success' || steps.evaluation.outcome != 'success'
         run: exit 1
