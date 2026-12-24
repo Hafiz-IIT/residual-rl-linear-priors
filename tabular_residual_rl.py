@@ -37,6 +37,8 @@ class RLConfig:
         vals = (self.state_limit, self.alpha, self.gamma, self.epsilon_start,
                 self.epsilon_end, self.epsilon_decay, self.nominal_gain,
                 self.disturbance_limit, self.action_penalty, *self.actions)
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in vals):
+            raise ValueError("all configuration values must be numeric")
         if not all(math.isfinite(v) for v in vals):
             raise ValueError("all configuration values must be finite")
         if self.state_limit <= 0 or not 0 < self.alpha <= 1 or not 0 <= self.gamma <= 1:
