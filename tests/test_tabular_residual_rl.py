@@ -26,6 +26,27 @@ class TabularResidualRLTests(unittest.TestCase):
         policy = train(seed=1, config=RLConfig(episodes=5, horizon=5, bins=5))
         with self.assertRaises(ValueError):
             rollout(policy, 0.5, 0.5)
+    def test_rejects_boolean_and_non_integer_training_dimensions(self):
+        for kwargs in ({"episodes": True}, {"horizon": 1.5}, {"bins": False}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                RLConfig(**kwargs)
+
+    def test_rejects_duplicate_or_non_numeric_residual_actions(self):
+        with self.assertRaises(ValueError):
+            RLConfig(actions=(0.0, 0.0))
+        with self.assertRaises(ValueError):
+            RLConfig(actions=(0.0, "small"))
+
+    def test_policy_rejects_malformed_q_table(self):
+        cfg = RLConfig(episodes=2, horizon=2, bins=3)
+        with self.assertRaises(ValueError):
+            type(train(config=cfg))(cfg, [[0.0]])
+
+    def test_rollout_requires_integer_horizon(self):
+        policy = train(seed=1, config=RLConfig(episodes=5, horizon=5, bins=5))
+        with self.assertRaises(ValueError):
+            rollout(policy, 0.5, 0.0, horizon=True)
+
 
 if __name__ == "__main__":
     unittest.main()
