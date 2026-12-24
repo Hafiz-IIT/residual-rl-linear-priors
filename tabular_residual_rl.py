@@ -29,8 +29,11 @@ class RLConfig:
     action_penalty: float = 0.02
 
     def __post_init__(self):
-        if self.episodes <= 0 or self.horizon <= 0 or self.bins < 3:
-            raise ValueError("episodes/horizon must be positive and bins >= 3")
+        for name, value, minimum in (("episodes", self.episodes, 1), ("horizon", self.horizon, 1), ("bins", self.bins, 3)):
+            if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+                raise ValueError(f"{name} must be an integer >= {minimum}")
+        if not isinstance(self.actions, tuple) or not self.actions:
+            raise ValueError("actions must be a non-empty tuple")
         vals = (self.state_limit, self.alpha, self.gamma, self.epsilon_start,
                 self.epsilon_end, self.epsilon_decay, self.nominal_gain,
                 self.disturbance_limit, self.action_penalty, *self.actions)
@@ -42,8 +45,10 @@ class RLConfig:
             raise ValueError("invalid epsilon range")
         if not 0 < self.epsilon_decay <= 1 or self.disturbance_limit < 0:
             raise ValueError("invalid decay or disturbance limit")
-        if not self.actions or any(abs(a) > 0.25 for a in self.actions):
-            raise ValueError("residual action set must be non-empty and bounded by 0.25")
+        if any(isinstance(a, bool) or not isinstance(a, (int, float)) for a in self.actions):
+            raise ValueError("residual actions must be numeric")
+        if len(set(self.actions)) != len(self.actions) or any(abs(a) > 0.25 for a in self.actions):
+            raise ValueError("residual actions must be unique and bounded by 0.25")
 
     def state_index(self, state: float) -> int:
         if not math.isfinite(state):
@@ -56,6 +61,15 @@ class RLConfig:
 class TabularResidualPolicy:
     config: RLConfig
     q_values: list[list[float]]
+
+    def __post_init__(self):
+        if len(self.q_values) != self.config.bins:
+            raise ValueError("Q-table row count must match configured bins")
+        if any(len(row) != len(self.config.actions) for row in self.q_values):
+            raise ValueError("Q-table column count must match configured actions")
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+               for row in self.q_values for value in row):
+            raise ValueError("Q-table values must be finite numbers")
 
     def action(self, state: float) -> float:
         idx = self.config.state_index(state)
@@ -78,6 +92,8 @@ def _step(state: float, residual: float, disturbance: float, cfg: RLConfig) -> f
 
 def train(seed: int = 7, config: RLConfig | None = None) -> TabularResidualPolicy:
     cfg = config or RLConfig()
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ValueError("seed must be an integer")
     rng = random.Random(seed)
     q = [[0.0 for _ in cfg.actions] for _ in range(cfg.bins)]
     epsilon = cfg.epsilon_start
@@ -105,8 +121,10 @@ def train(seed: int = 7, config: RLConfig | None = None) -> TabularResidualPolic
 def rollout(policy: TabularResidualPolicy | None, initial: float, disturbance: float,
             horizon: int = 60, config: RLConfig | None = None) -> dict:
     cfg = config or (policy.config if policy else RLConfig())
-    if not math.isfinite(initial) or not math.isfinite(disturbance) or horizon <= 0:
-        raise ValueError("finite initial/disturbance and positive horizon required")
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (initial, disturbance)):
+        raise ValueError("initial state and disturbance must be finite numbers")
+    if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon <= 0:
+        raise ValueError("horizon must be a positive integer")
     if abs(disturbance) > cfg.disturbance_limit:
         raise ValueError("disturbance exceeds configured evaluation envelope")
     state = initial
