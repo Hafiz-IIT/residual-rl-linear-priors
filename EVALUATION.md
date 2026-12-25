@@ -23,3 +23,8 @@ Mean stage cost, terminal absolute state, relative cost change, residual action 
 
 ## Current evidence boundary
 CI tests establish deterministic behavior and configured invariants on the tested commit. They do not establish that the learned policy outperforms the baseline, generalizes beyond the chosen synthetic disturbance sweep, transfers to physical systems, or provides a formal safety/stability guarantee. No robotics or real-world deployment is claimed.
+
+
+## Multi-seed analysis
+
+`evaluate_seeds` and `evaluate_multiseed_residual_rl.py` run the learned tabular policy across ten fixed training seeds and evaluate each against the nominal-only baseline on the same fixed disturbance grid. The primary comparison is the per-seed paired mean-cost difference. The runner reports sample standard deviation, a two-sided 95% Student-t interval across seeds, relative cost change, and the fraction of seeds where the learned policy has lower cost. The interval describes training-seed variation only; it does not quantify environment, model, or deployment uncertainty. No superiority claim is made until the runner is executed and its complete output is inspected.
