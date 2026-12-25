@@ -21,6 +21,17 @@ jobs:
       - name: Run learned-policy evaluation
         id: evaluation
         run: python evaluate_tabular_residual_rl.py
+      - name: Run paired ten-seed evaluation
+        id: multiseed
+        run: |
+          mkdir -p results
+          python evaluate_multiseed_residual_rl.py > results/multiseed-evaluation.json
+      - name: Upload reproducible experiment output
+        uses: actions/upload-artifact@v4
+        with:
+          name: residual-rl-ten-seed-evaluation
+          path: results/multiseed-evaluation.json
+          if-no-files-found: error
       - name: Fail workflow when verification fails
-        if: steps.tests.outcome != 'success' || steps.demo.outcome != 'success' || steps.evaluation.outcome != 'success'
+        if: steps.tests.outcome != 'success' || steps.demo.outcome != 'success' || steps.evaluation.outcome != 'success' || steps.multiseed.outcome != 'success'
         run: exit 1
