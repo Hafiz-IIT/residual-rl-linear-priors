@@ -162,3 +162,79 @@ def evaluate(policy: TabularResidualPolicy, disturbances: Iterable[float] = (-0.
         "learned_mean_terminal_abs_state": sum(r["terminal_abs_state"] for r in learned_runs) / len(ds),
         "interpretation": "Synthetic held-out disturbance sweep; no real-world or safety guarantee."
     }
+
+
+
+_T_CRIT_975 = {
+    1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571,
+    6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
+    11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131,
+    16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093, 20: 2.086,
+    21: 2.080, 22: 2.074, 23: 2.069, 24: 2.064, 25: 2.060,
+    26: 2.056, 27: 2.052, 28: 2.048, 29: 2.045, 30: 2.042,
+}
+
+
+def evaluate_seeds(
+    seeds: list[int],
+    *,
+    config: RLConfig | None = None,
+    disturbances: Iterable[float] = (-0.12, -0.06, 0.0, 0.06, 0.12),
+    initial: float = 0.8,
+    horizon: int = 60,
+) -> dict:
+    """Run paired held-out disturbance evaluations across independent training seeds.
+
+    The confidence interval is a two-sided 95% Student-t interval over
+    seed-level paired mean-cost differences. The disturbance grid is fixed
+    across policies and seeds; this is not a random-effects or real-world
+    uncertainty model.
+    """
+    if not isinstance(seeds, list) or len(seeds) < 2:
+        raise ValueError("at least two training seeds are required")
+    if any(isinstance(seed, bool) or not isinstance(seed, int) for seed in seeds):
+        raise ValueError("training seeds must be integers")
+    if len(set(seeds)) != len(seeds):
+        raise ValueError("training seeds must be unique")
+    ds = list(disturbances)
+    if not ds:
+        raise ValueError("at least one held-out disturbance is required")
+    cfg = config or RLConfig()
+    per_seed = []
+    deltas = []
+    relative_changes = []
+    wins = 0
+    for seed in seeds:
+        policy = train(seed=seed, config=cfg)
+        result = evaluate(policy, disturbances=ds, initial=initial, horizon=horizon)
+        delta = result["learned_mean_cost"] - result["baseline_mean_cost"]
+        deltas.append(delta)
+        relative_changes.append(result["relative_cost_change"])
+        wins += delta < 0
+        per_seed.append({
+            "seed": seed,
+            "baseline_mean_cost": result["baseline_mean_cost"],
+            "learned_mean_cost": result["learned_mean_cost"],
+            "paired_cost_delta": delta,
+            "relative_cost_change": result["relative_cost_change"],
+            "baseline_mean_terminal_abs_state": result["baseline_mean_terminal_abs_state"],
+            "learned_mean_terminal_abs_state": result["learned_mean_terminal_abs_state"],
+        })
+    count = len(deltas)
+    mean_delta = sum(deltas) / count
+    variance = sum((value - mean_delta) ** 2 for value in deltas) / (count - 1)
+    sample_std = math.sqrt(variance)
+    critical = _T_CRIT_975.get(count - 1, 1.96)
+    half_width = critical * sample_std / math.sqrt(count)
+    return {
+        "seed_count": count,
+        "seeds": list(seeds),
+        "evaluation_disturbances": ds,
+        "paired_mean_cost_delta": mean_delta,
+        "paired_cost_delta_sample_std": sample_std,
+        "paired_cost_delta_95pct_t_interval": [mean_delta - half_width, mean_delta + half_width],
+        "mean_relative_cost_change": sum(relative_changes) / count,
+        "learned_policy_win_rate_across_seeds": wins / count,
+        "per_seed": per_seed,
+        "interpretation": "Synthetic fixed-grid paired evaluation; interval quantifies seed variation only.",
+    }
