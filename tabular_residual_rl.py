@@ -183,7 +183,7 @@ def evaluate_seeds(
     initial: float = 0.8,
     horizon: int = 60,
 ) -> dict:
-    """Run paired held-out disturbance evaluations across independent training seeds.
+    """Run paired fixed-grid in-envelope evaluations across independent training seeds.
 
     The confidence interval is a two-sided 95% Student-t interval over
     seed-level paired mean-cost differences. The disturbance grid is fixed
@@ -224,7 +224,18 @@ def evaluate_seeds(
     mean_delta = sum(deltas) / count
     variance = sum((value - mean_delta) ** 2 for value in deltas) / (count - 1)
     sample_std = math.sqrt(variance)
-    critical = _T_CRIT_975.get(count - 1, 1.96)
+    degrees_of_freedom = count - 1
+    if degrees_of_freedom in _T_CRIT_975:
+        critical = _T_CRIT_975[degrees_of_freedom]
+    else:
+        z = 1.959963984540054
+        df = float(degrees_of_freedom)
+        critical = (
+            z
+            + (z**3 + z) / (4.0 * df)
+            + (5.0 * z**5 + 16.0 * z**3 + 3.0 * z) / (96.0 * df**2)
+            + (3.0 * z**7 + 19.0 * z**5 + 17.0 * z**3 - 15.0 * z) / (384.0 * df**3)
+        )
     half_width = critical * sample_std / math.sqrt(count)
     return {
         "seed_count": count,
@@ -233,6 +244,8 @@ def evaluate_seeds(
         "paired_mean_cost_delta": mean_delta,
         "paired_cost_delta_sample_std": sample_std,
         "paired_cost_delta_95pct_t_interval": [mean_delta - half_width, mean_delta + half_width],
+        "degrees_of_freedom": degrees_of_freedom,
+        "t_critical_975": critical,
         "mean_relative_cost_change": sum(relative_changes) / count,
         "learned_policy_win_rate_across_seeds": wins / count,
         "per_seed": per_seed,
