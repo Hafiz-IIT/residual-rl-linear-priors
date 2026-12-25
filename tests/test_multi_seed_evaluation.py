@@ -21,6 +21,14 @@ class MultiSeedEvaluationTests(unittest.TestCase):
         b = evaluate_seeds([2, 4], config=cfg, disturbances=(0.0,), horizon=8)
         self.assertEqual(a, b)
 
+    def test_large_seed_count_uses_finite_sample_t_critical_value(self):
+        cfg = RLConfig(episodes=2, horizon=2, bins=3)
+        result = evaluate_seeds(
+            list(range(40)), config=cfg, disturbances=(0.0,), horizon=2
+        )
+        self.assertEqual(result["degrees_of_freedom"], 39)
+        self.assertGreater(result["t_critical_975"], 1.96)
+
     def test_requires_two_unique_integer_seeds(self):
         for seeds in ([1], [1, 1], [True, 2]):
             with self.subTest(seeds=seeds), self.assertRaises(ValueError):
