@@ -1,1 +1,1 @@
-Deterministic scalar residual-control prototype layered on a transparent linear baseline. The repository does not yet implement a trained reinforcement-learning policy.
+Synthetic scalar-control research prototype with a transparent nominal controller, fixed-residual ablation, and a bounded tabular Q-learning residual policy. Includes deterministic and paired multi-seed evaluation; no physical-system validation or formal safety guarantee.
