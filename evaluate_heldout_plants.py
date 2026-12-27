@@ -15,7 +15,7 @@ import statistics
 from pathlib import Path
 
 from residual_controller import residual as fixed_residual
-from tabular_residual_rl import RLConfig, rollout, train
+from tabular_residual_rl import RLConfig, nominal_action, rollout, train
 
 
 T_CRIT_975 = {
@@ -36,6 +36,18 @@ class FixedResidualPolicy:
 
     def action(self, state: float) -> float:
         return fixed_residual(state, weight=self.weight, limit=self.limit)
+
+
+def _common_lqr_cost(result: dict, config: RLConfig) -> float:
+    states = result["states"]
+    residuals = result["residuals"]
+    if len(residuals) != len(states) - 1:
+        raise ValueError("rollout state and residual lengths are inconsistent")
+    return sum(
+        states[index] ** 2
+        + 0.1 * (nominal_action(states[index], config.nominal_gain) + residuals[index]) ** 2
+        for index in range(len(residuals))
+    )
 
 
 def _summary(values: list[float]) -> dict:
@@ -105,6 +117,7 @@ def run_heldout_evaluation(
                         )
                         observations[method].append({
                             "mean_cost": result["mean_cost"],
+                            "common_lqr_cost_q1_r0_1": _common_lqr_cost(result, cfg),
                             "terminal_abs_state": result["terminal_abs_state"],
                             "peak_abs_state": max(abs(x) for x in result["states"]),
                             "mean_abs_state": sum(abs(x) for x in result["states"][1:]) / horizon,
@@ -130,6 +143,7 @@ def run_heldout_evaluation(
                     "heldout_plant_decay": decay,
                     "method_minus_nominal": method,
                     "mean_cost_difference": means[method]["mean_cost"] - means["nominal_only"]["mean_cost"],
+                    "common_lqr_cost_difference": means[method]["common_lqr_cost_q1_r0_1"] - means["nominal_only"]["common_lqr_cost_q1_r0_1"],
                     "mean_terminal_abs_state_difference": means[method]["terminal_abs_state"] - means["nominal_only"]["terminal_abs_state"],
                 })
             paired.append({
@@ -137,6 +151,7 @@ def run_heldout_evaluation(
                 "heldout_plant_decay": decay,
                 "method_minus_nominal": "learned_tabular_residual_minus_fixed_residual",
                 "mean_cost_difference": means["learned_tabular_residual"]["mean_cost"] - means["fixed_residual"]["mean_cost"],
+                "common_lqr_cost_difference": means["learned_tabular_residual"]["common_lqr_cost_q1_r0_1"] - means["fixed_residual"]["common_lqr_cost_q1_r0_1"],
                 "mean_terminal_abs_state_difference": means["learned_tabular_residual"]["terminal_abs_state"] - means["fixed_residual"]["terminal_abs_state"],
             })
 
@@ -148,7 +163,7 @@ def run_heldout_evaluation(
             rows = [x for x in per_seed if x["heldout_plant_decay"] == decay and x["method"] == method]
             summary[str(decay)][method] = {
                 metric: _summary([row[metric] for row in rows])
-                for metric in ("mean_cost", "terminal_abs_state", "peak_abs_state", "mean_abs_state", "max_abs_residual")
+                for metric in ("mean_cost", "common_lqr_cost_q1_r0_1", "terminal_abs_state", "peak_abs_state", "mean_abs_state", "max_abs_residual")
             }
             summary[str(decay)][method]["mean_condition_count"] = statistics.mean([row["condition_count"] for row in rows])
         paired_summary[str(decay)] = {}
@@ -156,6 +171,7 @@ def run_heldout_evaluation(
             rows = [x for x in paired if x["heldout_plant_decay"] == decay and x["method_minus_nominal"] == contrast]
             paired_summary[str(decay)][contrast] = {
                 "mean_cost_difference": _summary([x["mean_cost_difference"] for x in rows]),
+                "common_lqr_cost_difference": _summary([x["common_lqr_cost_difference"] for x in rows]),
                 "mean_terminal_abs_state_difference": _summary([x["mean_terminal_abs_state_difference"] for x in rows]),
             }
 
@@ -171,6 +187,7 @@ def run_heldout_evaluation(
             "methods": list(methods),
             "fixed_residual": {"weight": 0.1, "limit": 0.25},
             "matched_conditions": True,
+            "common_cost_definition": "sum(x_t^2 + 0.1*u_t^2), using the actually applied nominal-plus-residual action",
             "training_episodes_per_seed": cfg.episodes,
         },
         "summary": summary,
