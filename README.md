@@ -1,38 +1,23 @@
-# Bounded Residual Control with a Linear Baseline
+# Residual RL with Linear Priors
 
-A scalar control research scaffold studying bounded residual corrections alongside an inspectable nominal controller.
-
-## Research question
-Can a bounded learned residual policy complement a nominal controller under bounded plant disturbances, and under what conditions does it improve or degrade matched-baseline performance?
+A reproducible synthetic scalar-control laboratory comparing a nominal linear controller, a fixed bounded residual, and a tabular Q-learning residual.
 
 ## Implemented
-- Configurable nominal linear controller and deterministic fixed-residual diagnostic.
-- A tabular Q-learning residual policy with a finite, explicitly bounded residual action set.
-- Episode-level bounded disturbance training in a synthetic scalar plant.
-- Seeded training and deterministic evaluation.
-- Matched nominal-only versus learned-residual rollouts on a held-out disturbance sweep.
-- Unit tests for reproducibility, action bounds, finite metrics, and invalid inputs.
+- nominal scalar feedback controller
+- fixed bounded cubic residual baseline
+- tabular Q-learning residual policy
+- deterministic training and paired multi-seed evaluation
+- configurable plant-decay coefficient
+- held-out plant-coefficient and initial-state evaluation
+- mean cost, terminal state, peak state and paired seed-level differences
+- tests and CI artifacts
 
-## Run
-    python demo.py
-    python evaluate_tabular_residual_rl.py
-    python -m unittest discover -s tests -v
+## Completed experiments
 
-## Executed ten-seed result
-A paired evaluation on the fixed five-point in-envelope disturbance grid favored the learned residual in 10/10 seeds. Mean paired cost difference (residual − nominal) was −0.00868466, with a 95% Student-t interval [−0.00946875, −0.00790057]. The archived output is attached to [CI run 51772292367](https://github.com/Hafiz-IIT/residual-rl-linear-priors/actions/runs/51772292367).
+**Primary in-envelope experiment:** the learned residual had lower cost in 10/10 seeds; mean paired cost difference was −0.00868466, with a 95% Student-t interval [−0.00946875, −0.00790057]. [CI run 51772292367](https://github.com/Hafiz-IIT/residual-rl-linear-priors/actions/runs/51772292367).
 
-## Evidence and terminology boundary
-The repository contains a genuine tabular Q-learning residual baseline. The result is limited to one synthetic scalar plant, one training configuration, one initial state, one horizon and an in-envelope disturbance grid. It does not establish OOD generalization, stability, physical/robotics validity, deep RL or general policy superiority. Independent reproduction and broader plant/disturbance evaluation remain outstanding.
+**Held-out plant/initial-state evaluation:** policies trained at plant decay 0.9 were evaluated without retraining at held-out coefficients 0.82, 0.94 and 0.98, and initial states outside the training interval. Mean costs for nominal/fixed/learned were 0.01123/0.01013/0.00690, 0.01671/0.01432/0.00734, and 0.01927/0.01633/0.00813. Learned-minus-nominal paired cost differences were −0.00433, −0.00937 and −0.01114, with 95% Student-t intervals below zero. [CI run 52157084666](https://github.com/Hafiz-IIT/residual-rl-linear-priors/actions/runs/52157084666).
 
-## Research roadmap
-1. Expand multi-seed training and held-out disturbance distributions.
-2. Add stronger nominal-control and model-based baselines.
-3. Measure constraint violations, transient response, robustness and seed variance.
-4. Extend to higher-dimensional systems only after the scalar protocol is stable and reproducible.
-5. Restore robotics/deep-RL claims only with actual environment integration and corresponding evidence.
+## Evidence boundary
 
-## Related work
-- [Safe RL Action Gate](https://github.com/Hafiz-IIT/safe-rl-action-gate)
-- [Koopman Control Lab](https://github.com/Hafiz-IIT/koopman-control-lab)
-- [Hybrid LQR + RL Control](https://github.com/Hafiz-IIT/hybrid-lqr-rl-control)
-- [Manuscript in preparation](https://github.com/Hafiz-IIT/residual-rl-linear-priors-paper)
+Both experiments use a synthetic scalar plant family. The held-out evaluation changes plant decay and initial-state support but keeps disturbances in the training envelope. It does not establish generalization to arbitrary plants or unseen disturbance magnitudes, stability, physical-system validity, robotics performance or a safety guarantee. The tabular Q-learning implementation is not deep RL.
