@@ -25,6 +25,7 @@ class RLConfig:
     epsilon_end: float = 0.04
     epsilon_decay: float = 0.995
     nominal_gain: float = 0.65
+    plant_decay: float = 0.9
     disturbance_limit: float = 0.12
     action_penalty: float = 0.02
 
@@ -36,13 +37,15 @@ class RLConfig:
             raise ValueError("actions must be a non-empty tuple")
         vals = (self.state_limit, self.alpha, self.gamma, self.epsilon_start,
                 self.epsilon_end, self.epsilon_decay, self.nominal_gain,
-                self.disturbance_limit, self.action_penalty, *self.actions)
+                self.plant_decay, self.disturbance_limit, self.action_penalty, *self.actions)
         if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in vals):
             raise ValueError("all configuration values must be numeric")
         if not all(math.isfinite(v) for v in vals):
             raise ValueError("all configuration values must be finite")
         if self.state_limit <= 0 or not 0 < self.alpha <= 1 or not 0 <= self.gamma <= 1:
             raise ValueError("invalid state limit, learning rate, or discount")
+        if not 0.0 <= self.plant_decay <= 1.2:
+            raise ValueError("plant_decay must be in [0, 1.2]")
         if not 0 <= self.epsilon_end <= self.epsilon_start <= 1:
             raise ValueError("invalid epsilon range")
         if not 0 < self.epsilon_decay <= 1 or self.disturbance_limit < 0:
@@ -88,7 +91,7 @@ def nominal_action(state: float, gain: float = 0.65) -> float:
 
 def _step(state: float, residual: float, disturbance: float, cfg: RLConfig) -> float:
     # Synthetic perturbed plant: x[t+1] = 0.9*x[t] + u_nom + u_res + d.
-    nxt = 0.9 * state + nominal_action(state, cfg.nominal_gain) + residual + disturbance
+    nxt = cfg.plant_decay * state + nominal_action(state, cfg.nominal_gain) + residual + disturbance
     return max(-cfg.state_limit, min(cfg.state_limit, nxt))
 
 
@@ -123,6 +126,15 @@ def train(seed: int = 7, config: RLConfig | None = None) -> TabularResidualPolic
 def rollout(policy: TabularResidualPolicy | None, initial: float, disturbance: float,
             horizon: int = 60, config: RLConfig | None = None) -> dict:
     cfg = config or (policy.config if policy else RLConfig())
+    if policy is not None and (
+        policy.config.bins != cfg.bins
+        or policy.config.state_limit != cfg.state_limit
+        or policy.config.actions != cfg.actions
+        or policy.config.nominal_gain != cfg.nominal_gain
+        or policy.config.disturbance_limit != cfg.disturbance_limit
+        or policy.config.action_penalty != cfg.action_penalty
+    ):
+        raise ValueError("evaluation config must preserve the policy's state/action/cost interface")
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (initial, disturbance)):
         raise ValueError("initial state and disturbance must be finite numbers")
     if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon <= 0:
