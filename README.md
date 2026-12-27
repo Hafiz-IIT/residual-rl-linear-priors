@@ -21,3 +21,8 @@ A reproducible synthetic scalar-control laboratory comparing a nominal linear co
 ## Evidence boundary
 
 Both experiments use a synthetic scalar plant family. The held-out evaluation changes plant decay and initial-state support but keeps disturbances in the training envelope. It does not establish generalization to arbitrary plants or unseen disturbance magnitudes, stability, physical-system validity, robotics performance or a safety guarantee. The tabular Q-learning implementation is not deep RL.
+
+
+## Shared external cost metric
+
+The held-out evaluation also reports J_common = sum(x_t^2 + 0.1*u_t^2). Mean costs for nominal/fixed/learned were 2.4631/2.4274/2.2555, 2.8020/2.6859/2.2905, and 2.9602/2.8106/2.3389 at plant decays 0.82/0.94/0.98. The same formula is used in the companion LQR study, but the plant/condition grids and total-action limits differ; these are not direct head-to-head results. [CI run 52159671831](https://github.com/Hafiz-IIT/residual-rl-linear-priors/actions/runs/52159671831).
