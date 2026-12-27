@@ -18,8 +18,11 @@ Can a bounded learned residual policy complement a nominal controller under boun
     python evaluate_tabular_residual_rl.py
     python -m unittest discover -s tests -v
 
+## Executed ten-seed result
+A paired evaluation on the fixed five-point in-envelope disturbance grid favored the learned residual in 10/10 seeds. Mean paired cost difference (residual − nominal) was −0.00868466, with a 95% Student-t interval [−0.00946875, −0.00790057]. The archived output is attached to [CI run 51772292367](https://github.com/Hafiz-IIT/residual-rl-linear-priors/actions/runs/51772292367).
+
 ## Evidence and terminology boundary
-The repository now contains a genuine tabular RL baseline. It is **not** deep RL, a robotic controller, a formal safety certificate, or evidence of superiority. The plant is synthetic and scalar; the evaluation sweep is deliberately small. Reported outcomes must be interpreted as diagnostic results until expanded multi-seed experiments, stronger control baselines, uncertainty analysis, and external replication are completed.
+The repository contains a genuine tabular Q-learning residual baseline. The result is limited to one synthetic scalar plant, one training configuration, one initial state, one horizon and an in-envelope disturbance grid. It does not establish OOD generalization, stability, physical/robotics validity, deep RL or general policy superiority. Independent reproduction and broader plant/disturbance evaluation remain outstanding.
 
 ## Research roadmap
 1. Expand multi-seed training and held-out disturbance distributions.
