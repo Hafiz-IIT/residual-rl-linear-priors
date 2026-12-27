@@ -90,7 +90,7 @@ def nominal_action(state: float, gain: float = 0.65) -> float:
 
 
 def _step(state: float, residual: float, disturbance: float, cfg: RLConfig) -> float:
-    # Synthetic perturbed plant: x[t+1] = 0.9*x[t] + u_nom + u_res + d.
+    # Synthetic perturbed plant: x[t+1] = plant_decay*x[t] + u_nom + u_res + d.
     nxt = cfg.plant_decay * state + nominal_action(state, cfg.nominal_gain) + residual + disturbance
     return max(-cfg.state_limit, min(cfg.state_limit, nxt))
 
