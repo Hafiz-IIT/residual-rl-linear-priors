@@ -23,6 +23,8 @@ class HeldoutPlantEvaluationTests(unittest.TestCase):
         self.assertEqual(result["summary"]["0.82"]["learned_tabular_residual"]["mean_cost"]["n_seeds"], 3)
         self.assertEqual(result["summary"]["0.82"]["learned_tabular_residual"]["mean_condition_count"], 4.0)
         self.assertIn("learned_tabular_residual_minus_fixed_residual", result["paired_summary"]["0.94"])
+        self.assertIn("common_lqr_cost_q1_r0_1", result["summary"]["0.82"]["learned_tabular_residual"])
+        self.assertIn("common_lqr_cost_difference", result["paired_summary"]["0.94"]["learned_tabular_residual"])
 
     def test_heldout_design_rejects_training_coefficient_and_in_domain_only_initials(self):
         cfg = RLConfig(episodes=5, horizon=3, bins=7)
